@@ -51,6 +51,8 @@ var tingkat = 1
 var di_menu = true
 var penanda
 var tubuh
+var lengan = []
+var kepala
 var cerita = ""
 var waktu_cerita = 0.0
 var hitung = 0.0
@@ -154,6 +156,14 @@ func hias(jati, kuning):
 	# Nyala lilin
 	bola(self, LILIN + Vector3(0, 1.27, 0), 0.05, kuning, true)
 
+func sembunyikan(badan):
+	badan.get_child(0).visible = false
+
+func model(adegan, pos):
+	var m = adegan.instantiate()
+	m.position = pos
+	add_child(m)
+
 func sel_bebas(pos):
 	var s = Vector2i(clampi(roundi(pos.x * 2), -20, 20), clampi(roundi(pos.z * 2), -24, 24))
 	for r in range(0, 5):
@@ -198,11 +208,12 @@ func _ready():
 		kotak(Vector3(10 * s, 1.9, 0), Vector3(0.3, 3.8, 24), jati)
 		kotak(Vector3(0, 1.9, 12 * s), Vector3(20, 3.8, 0.3), jati)
 		kotak(Vector3(6 * s, 1.9, -2), Vector3(8, 3.8, 0.3), jati)
-	# Lemari dengan celah intip
+	# Lemari: kotak tabrakan disembunyikan, modelnya dari lemari.glb
 	for s in [-1, 1]:
-		kotak(DALAM + Vector3(0, 1.1, 0.7 * s), Vector3(1.4, 2.2, 0.1), jati)
-		kotak(DALAM + Vector3(0.7, 1.1, 0.4 * s), Vector3(0.1, 2.2, 0.6), jati)
-	kotak(DALAM + Vector3(-0.7, 1.1, 0), Vector3(0.1, 2.2, 1.4), jati)
+		sembunyikan(kotak(DALAM + Vector3(0, 1.1, 0.7 * s), Vector3(1.4, 2.2, 0.1), jati))
+		sembunyikan(kotak(DALAM + Vector3(0.7, 1.1, 0.4 * s), Vector3(0.1, 2.2, 0.6), jati))
+	sembunyikan(kotak(DALAM + Vector3(-0.7, 1.1, 0), Vector3(0.1, 2.2, 1.4), jati))
+	model(preload("res://lemari.glb"), DALAM)
 	kotak(LILIN + Vector3(0, 0.4, 0), Vector3(1, 0.8, 1), jati)
 	kotak(LILIN + Vector3(0, 1, 0), Vector3(0.1, 0.4, 0.1), kuning, false)
 	api = OmniLight3D.new()
@@ -237,29 +248,10 @@ func _ready():
 	penjaga = preload("res://penjaga.gd").new()
 	penjaga.game = self
 	penjaga.waypoints = [Vector3(5, 0, -8.5), Vector3(-5, 0, -7), Vector3(5, 0, 4), Vector3(-5, 0, 8)]
-	tubuh = Node3D.new()
+	tubuh = preload("res://penjaga.glb").instantiate()
 	penjaga.add_child(tubuh)
-	var batik = Color(0.22, 0.13, 0.07)
-	var lurik = Color(0.07, 0.055, 0.045)
-	var kulit = Color(0.45, 0.42, 0.35)
-	silinder(tubuh, Vector3(0, 0.6, 0), 0.22, 0.32, 1.2, batik)
-	for i in 5:
-		silinder(tubuh, Vector3(0, 0.15 + i * 0.22, 0), 0.325 - i * 0.02, 0.325 - i * 0.02, 0.04, lurik)
-	silinder(tubuh, Vector3(0, 1.6, 0), 0.34, 0.22, 0.8, lurik)
-	for x in [-0.12, 0.0, 0.12]:
-		silinder(tubuh, Vector3(x, 1.6, -0.3), 0.012, 0.012, 0.75, batik)
-	for x in [-0.4, 0.4]:
-		silinder(tubuh, Vector3(x, 1.4, 0), 0.08, 0.045, 1.2, lurik)
-		bola(tubuh, Vector3(x, 0.75, 0), 0.06, kulit)
-		for j in [-1, 0, 1]:
-			silinder(tubuh, Vector3(x + j * 0.035, 0.6, 0), 0.012, 0.004, 0.26, kulit)
-	silinder(tubuh, Vector3(0, 2.05, 0), 0.07, 0.09, 0.2, kulit)
-	bola(tubuh, Vector3(0, 2.24, -0.04), 0.17, kulit)
-	for x in [-0.06, 0.06]:
-		bola(tubuh, Vector3(x, 2.26, -0.19), 0.035, Color.BLACK)
-		bola(tubuh, Vector3(x, 2.26, -0.22), 0.009, Color(0.95, 0.8, 0.5), true)
-	silinder(tubuh, Vector3(0, 2.4, 0), 0.14, 0.2, 0.15, batik)
-	bola(tubuh, Vector3(0, 2.32, 0.17), 0.09, batik)
+	lengan = [tubuh.find_child("LenganKiri", true, false), tubuh.find_child("LenganKanan", true, false)]
+	kepala = tubuh.find_child("Kepala", true, false)
 	penjaga.tertangkap.connect(func(): akhir = "TERTANGKAP")
 	add_child(penjaga)
 
@@ -297,13 +289,8 @@ func perabot(jati):
 	kotak(Vector3(2, 0.4, 9), Vector3(0.9, 0.8, 0.7), jati)
 	kotak(Vector3(2, 0.82, 9), Vector3(0.35, 0.02, 0.25), putih, false)
 	# Dipan berkelambu
-	kotak(Vector3(7.5, 0.3, 9.6), Vector3(2.2, 0.6, 2.6), jati)
-	kotak(Vector3(7.5, 0.65, 9.6), Vector3(2, 0.1, 2.4), putih, false)
-	kotak(Vector3(7.5, 0.78, 10.5), Vector3(1.2, 0.18, 0.45), putih, false)
-	for x in [6.45, 8.55]:
-		for z in [8.35, 10.85]:
-			kotak(Vector3(x, 1.4, z), Vector3(0.09, 2.2, 0.09), gelap_kayu, false)
-	kotak(Vector3(7.5, 2.5, 9.6), Vector3(2.3, 0.08, 2.7), gelap_kayu, false)
+	sembunyikan(kotak(Vector3(7.5, 0.3, 9.6), Vector3(2.2, 0.6, 2.6), jati))
+	model(preload("res://dipan.glb"), Vector3(7.5, 0, 9.6))
 	# Cermin, peti, rak dan kendi
 	kotak(Vector3(-9.8, 1.7, 9), Vector3(0.08, 1.8, 1.1), emas, false)
 	kotak(Vector3(-9.74, 1.7, 9), Vector3(0.03, 1.6, 0.9), Color(0.2, 0.28, 0.32), false)
@@ -314,10 +301,8 @@ func perabot(jati):
 		bola(self, Vector3(9.4, 2.2, -5.9 + i * 0.6), 0.22, Color(0.35, 0.16, 0.09))
 	# Gong
 	for z in [-1.3, 0.3]:
-		kotak(Vector3(-9.3, 0.9, z), Vector3(0.12, 1.8, 0.12), jati)
-	var g = silinder(self, Vector3(-9.3, 1.2, -0.5), 0.6, 0.6, 0.08, emas)
-	g.rotation.z = PI / 2
-	bola(self, Vector3(-9.22, 1.2, -0.5), 0.15, emas)
+		sembunyikan(kotak(Vector3(-9.3, 0.9, z), Vector3(0.12, 1.8, 0.12), jati))
+	model(preload("res://gong.glb"), Vector3(-9.3, 0, -0.5))
 	# Pintu depan, pigura, dan wayang
 	kotak(Vector3(0, 1.4, 11.8), Vector3(2, 2.8, 0.1), gelap_kayu, false)
 	for x in [-6, -4, 4, 6]:
@@ -627,6 +612,13 @@ func _physics_process(delta):
 		jeda_kaki = 0.4 if dikejar else 0.85
 	tubuh.position.y = absf(sin(waktu * (8.0 if dikejar else 3.5))) * 0.05
 	tubuh.rotation.z = sin(waktu * 1.7) * 0.05
+	# Lengan berayun; saat mengejar terulur ke depan
+	for i in 2:
+		var tuju_x = 1.25 if dikejar else sin(waktu * 2.2 + i * PI) * 0.12
+		lengan[i].rotation.x = lerpf(lengan[i].rotation.x, tuju_x, delta * 5.0)
+	# Kepala meneleng dan sesekali tersentak
+	kepala.rotation.y = 0.0 if dikejar else sin(waktu * 0.6) * 0.6
+	kepala.rotation.z = 0.35 if fmod(waktu, 7.0) < 0.25 else 0.08
 	merah.color.a = 0.12 + sin(waktu * 9.0) * 0.06 if dikejar else 0.0
 	var teks = "Misi %d/%d: %s\nAlert: %d" % [misi + 1, daftar.size(), daftar[misi][2], alert]
 	if misi == 7 and sembunyi:
