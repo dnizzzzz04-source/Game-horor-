@@ -25,6 +25,8 @@ var sejak_lihat = 99.0
 var sembunyi_lalu = false
 var ketahuan = false
 var aktif = true
+var laju = 1.0
+var indra = 1.0
 
 func mulai():
 	indeks = 0
@@ -48,7 +50,7 @@ func ganti(baru):
 		tuju(target)
 
 func dengar(pos, pengali):
-	if not aktif or position.distance_to(pos) > HEAR_RADIUS * pengali:
+	if not aktif or position.distance_to(pos) > HEAR_RADIUS * pengali * indra:
 		return
 	if state == CHASE:
 		if sejak_lihat > 0.5:
@@ -60,7 +62,7 @@ func dengar(pos, pengali):
 func bisa_lihat():
 	var mata = global_position + Vector3.UP * 2.0
 	var arah = game.kamera.global_position - mata
-	if arah.length() > SEE_RADIUS:
+	if arah.length() > SEE_RADIUS * indra:
 		return false
 	var datar = Vector3(arah.x, 0, arah.z).normalized()
 	if arah.length() > 1.2 and (-global_basis.z).angle_to(datar) > deg_to_rad(SEE_ANGLE / 2):
@@ -89,7 +91,7 @@ func gerak(delta, laju):
 		jalur.remove_at(0)
 
 func _physics_process(delta):
-	if not aktif:
+	if not aktif or game.di_menu:
 		return
 	sejak_lihat += delta
 	var sembunyi = game.sembunyi
@@ -139,4 +141,4 @@ func _physics_process(delta):
 			indeks = (indeks + 1) % waypoints.size()
 			ganti(PATROLI)
 
-	gerak(delta, CHASE_SPEED if state == CHASE else MOVE_SPEED)
+	gerak(delta, (CHASE_SPEED if state == CHASE else MOVE_SPEED) * laju)

@@ -33,6 +33,37 @@ var tombol_senter
 var alas
 var tuas
 var jari_lari = -1
+const SAVE = "user://save.cfg"
+# [posisi, tombol, tugas, cerita]
+var daftar = [
+	[Vector3(2, 0.9, 9), "Baca surat", "Baca surat Kakek di meja.", "\"Selama lilin berdiri, kamu masih tamu.\""],
+	[Vector3(6.8, 0.85, -8.5), "Ambil kunci", "Ambil kunci di dapur.", "Ada tiga piring. Kamu datang sendirian."],
+	[Vector3(-8.5, 1, -10.5), "Nyalakan anglo", "Nyalakan anglo.", "Asapnya membentuk tangan kecil."],
+	[Vector3(7.5, 0.75, 9), "Ambil sisir", "Cari sisir di dipan.", "Rambut di sisir itu masih basah."],
+	[Vector3(-9.6, 1.7, 9), "Tutup cermin", "Tutup cermin.", "Bayanganmu terlambat menutup."],
+	[Vector3(9.3, 1.3, -5), "Ambil foto", "Ambil foto di rak dapur.", "Foto ibumu. Anak di sebelahnya tanpa wajah."],
+	[Vector3(-9, 1.2, -0.5), "Pukul gong", "Pukul gong. Ia akan bangun.", "Gongnya berbunyi dua kali. Kamu memukul sekali."],
+	[Vector3(-8.5, 1.5, 5), "", "Sembunyi di lemari selama 20 detik.", "\"Nduk... Le... kamu di mana?\""],
+	[Vector3(-7.5, 0.8, -3.5), "Buka peti", "Buka peti di dapur.", "Surat terakhir bertanggal setelah Kakek wafat."],
+	[Vector3(0, 1.3, 11.6), "Buka pintu", "Keluar lewat pintu depan.", ""]]
+var misi = 0
+var tingkat = 1
+var di_menu = true
+var penanda
+var tubuh
+var cerita = ""
+var waktu_cerita = 0.0
+var hitung = 0.0
+var gelap = 0.0
+var waktu_bayang = 0.0
+var bayang
+var merah
+var menu
+var tombol_menu
+var bunyi = {}
+var langkah
+var jeda_detak = 0.0
+var jeda_kaki = 0.0
 
 func kotak(pos, ukuran, warna, padat = true):
 	var badan = StaticBody3D.new()
@@ -174,7 +205,6 @@ func _ready():
 	kotak(DALAM + Vector3(-0.7, 1.1, 0), Vector3(0.1, 2.2, 1.4), jati)
 	kotak(LILIN + Vector3(0, 0.4, 0), Vector3(1, 0.8, 1), jati)
 	kotak(LILIN + Vector3(0, 1, 0), Vector3(0.1, 0.4, 0.1), kuning, false)
-	kunci = kotak(Vector3(6.8, 0.8, -8.5), Vector3(0.3, 0.3, 0.3), Color.YELLOW, false)
 	api = OmniLight3D.new()
 	api.position = LILIN + Vector3(0, 2, 0)
 	api.light_color = kuning
@@ -207,15 +237,29 @@ func _ready():
 	penjaga = preload("res://penjaga.gd").new()
 	penjaga.game = self
 	penjaga.waypoints = [Vector3(5, 0, -8.5), Vector3(-5, 0, -7), Vector3(5, 0, 4), Vector3(-5, 0, 8)]
-	var kain = Color(0.09, 0.055, 0.03)
-	var hitam = Color(0.02, 0.015, 0.01)
-	silinder(penjaga, Vector3(0, 0.6, 0), 0.2, 0.3, 1.2, kain)
-	silinder(penjaga, Vector3(0, 1.55, 0), 0.3, 0.2, 0.75, hitam)
-	for x in [-0.36, 0.36]:
-		silinder(penjaga, Vector3(x, 1.3, 0), 0.07, 0.05, 1.1, hitam)
-	bola(penjaga, Vector3(0, 2.1, 0), 0.17, Color(0.16, 0.13, 0.1))
-	silinder(penjaga, Vector3(0, 2.25, 0), 0.13, 0.19, 0.14, kain)
-	bola(penjaga, Vector3(0, 2.2, 0.17), 0.08, kain)
+	tubuh = Node3D.new()
+	penjaga.add_child(tubuh)
+	var batik = Color(0.22, 0.13, 0.07)
+	var lurik = Color(0.07, 0.055, 0.045)
+	var kulit = Color(0.45, 0.42, 0.35)
+	silinder(tubuh, Vector3(0, 0.6, 0), 0.22, 0.32, 1.2, batik)
+	for i in 5:
+		silinder(tubuh, Vector3(0, 0.15 + i * 0.22, 0), 0.325 - i * 0.02, 0.325 - i * 0.02, 0.04, lurik)
+	silinder(tubuh, Vector3(0, 1.6, 0), 0.34, 0.22, 0.8, lurik)
+	for x in [-0.12, 0.0, 0.12]:
+		silinder(tubuh, Vector3(x, 1.6, -0.3), 0.012, 0.012, 0.75, batik)
+	for x in [-0.4, 0.4]:
+		silinder(tubuh, Vector3(x, 1.4, 0), 0.08, 0.045, 1.2, lurik)
+		bola(tubuh, Vector3(x, 0.75, 0), 0.06, kulit)
+		for j in [-1, 0, 1]:
+			silinder(tubuh, Vector3(x + j * 0.035, 0.6, 0), 0.012, 0.004, 0.26, kulit)
+	silinder(tubuh, Vector3(0, 2.05, 0), 0.07, 0.09, 0.2, kulit)
+	bola(tubuh, Vector3(0, 2.24, -0.04), 0.17, kulit)
+	for x in [-0.06, 0.06]:
+		bola(tubuh, Vector3(x, 2.26, -0.19), 0.035, Color.BLACK)
+		bola(tubuh, Vector3(x, 2.26, -0.22), 0.009, Color(0.95, 0.8, 0.5), true)
+	silinder(tubuh, Vector3(0, 2.4, 0), 0.14, 0.2, 0.15, batik)
+	bola(tubuh, Vector3(0, 2.32, 0.17), 0.09, batik)
 	penjaga.tertangkap.connect(func(): akhir = "TERTANGKAP")
 	add_child(penjaga)
 
@@ -234,7 +278,182 @@ func _ready():
 	tombol_senter = buat_tombol(ui, "Senter", Vector2(180, 130))
 	alas = bulatan(ui, 220, 0.15)
 	tuas = bulatan(ui, 90, 0.45)
+	merah = ColorRect.new()
+	merah.color = Color(0.5, 0, 0, 0)
+	merah.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	merah.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ui.add_child(merah)
+	tombol_menu = buat_tombol(ui, "Menu", Vector2(150, 80))
+	perabot(jati)
+	siapkan_suara()
 	ulang()
+	buat_menu(ui)
+
+func perabot(jati):
+	var gelap_kayu = Color(0.11, 0.065, 0.04)
+	var putih = Color(0.45, 0.4, 0.32)
+	var emas = Color(0.55, 0.4, 0.15)
+	# Meja surat
+	kotak(Vector3(2, 0.4, 9), Vector3(0.9, 0.8, 0.7), jati)
+	kotak(Vector3(2, 0.82, 9), Vector3(0.35, 0.02, 0.25), putih, false)
+	# Dipan berkelambu
+	kotak(Vector3(7.5, 0.3, 9.6), Vector3(2.2, 0.6, 2.6), jati)
+	kotak(Vector3(7.5, 0.65, 9.6), Vector3(2, 0.1, 2.4), putih, false)
+	kotak(Vector3(7.5, 0.78, 10.5), Vector3(1.2, 0.18, 0.45), putih, false)
+	for x in [6.45, 8.55]:
+		for z in [8.35, 10.85]:
+			kotak(Vector3(x, 1.4, z), Vector3(0.09, 2.2, 0.09), gelap_kayu, false)
+	kotak(Vector3(7.5, 2.5, 9.6), Vector3(2.3, 0.08, 2.7), gelap_kayu, false)
+	# Cermin, peti, rak dan kendi
+	kotak(Vector3(-9.8, 1.7, 9), Vector3(0.08, 1.8, 1.1), emas, false)
+	kotak(Vector3(-9.74, 1.7, 9), Vector3(0.03, 1.6, 0.9), Color(0.2, 0.28, 0.32), false)
+	kotak(Vector3(-7.5, 0.35, -3.5), Vector3(1.3, 0.7, 0.8), gelap_kayu)
+	kotak(Vector3(-7.5, 0.72, -3.5), Vector3(1.35, 0.08, 0.85), emas, false)
+	kotak(Vector3(9.6, 1, -5), Vector3(0.5, 2, 2.4), jati)
+	for i in 4:
+		bola(self, Vector3(9.4, 2.2, -5.9 + i * 0.6), 0.22, Color(0.35, 0.16, 0.09))
+	# Gong
+	for z in [-1.3, 0.3]:
+		kotak(Vector3(-9.3, 0.9, z), Vector3(0.12, 1.8, 0.12), jati)
+	var g = silinder(self, Vector3(-9.3, 1.2, -0.5), 0.6, 0.6, 0.08, emas)
+	g.rotation.z = PI / 2
+	bola(self, Vector3(-9.22, 1.2, -0.5), 0.15, emas)
+	# Pintu depan, pigura, dan wayang
+	kotak(Vector3(0, 1.4, 11.8), Vector3(2, 2.8, 0.1), gelap_kayu, false)
+	for x in [-6, -4, 4, 6]:
+		kotak(Vector3(x, 2.1, 11.8), Vector3(0.8, 1, 0.06), emas, false)
+		kotak(Vector3(x, 2.1, 11.76), Vector3(0.65, 0.85, 0.04), Color(0.1, 0.08, 0.06), false)
+	for z in [2, 4, 6, 8]:
+		bola(self, Vector3(9.8, 2.3, z), 0.12, emas)
+		silinder(self, Vector3(9.8, 1.85, z), 0.02, 0.28, 0.7, gelap_kayu)
+	penanda = Node3D.new()
+	add_child(penanda)
+	bola(penanda, Vector3.ZERO, 0.07, Color(1, 0.85, 0.4), true)
+	var l = OmniLight3D.new()
+	l.light_color = Color(1, 0.8, 0.35)
+	l.omni_range = 2.0
+	penanda.add_child(l)
+	bayang = Node3D.new()
+	add_child(bayang)
+	silinder(bayang, Vector3(0, 0.9, 0), 0.18, 0.3, 1.8, Color.BLACK)
+	bola(bayang, Vector3(0, 2, 0), 0.18, Color.BLACK)
+	bayang.visible = false
+
+# Semua suara disintesis, tidak perlu file audio
+func buat_suara(durasi, fungsi, ulangi = false):
+	var n = int(durasi * 11025)
+	var d = PackedByteArray()
+	d.resize(n * 2)
+	for i in n:
+		d.encode_s16(i * 2, int(clampf(fungsi.call(i / 11025.0), -1.0, 1.0) * 30000))
+	var w = AudioStreamWAV.new()
+	w.format = AudioStreamWAV.FORMAT_16_BITS
+	w.mix_rate = 11025
+	w.data = d
+	if ulangi:
+		w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		w.loop_end = n
+	return w
+
+func siapkan_suara():
+	var dengung = buat_suara(4.0, func(t): return sin(TAU * 55 * t) * 0.2 + sin(TAU * 82.5 * t) * 0.12 * sin(PI * t / 4) + sin(TAU * 58 * t) * 0.14, true)
+	var daftar_bunyi = {
+		"detak": buat_suara(0.6, func(t): return sin(TAU * 55 * t) * exp(-25 * t) + sin(TAU * 50 * t) * exp(-25 * absf(t - 0.22))),
+		"ketuk": buat_suara(1.2, func(t): return sin(TAU * 140 * t) * exp(-30 * fmod(t, 0.4)) + randf_range(-0.3, 0.3) * exp(-60 * fmod(t, 0.4))),
+		"lonceng": buat_suara(2.5, func(t): return (sin(TAU * 392 * t) + sin(TAU * 1043 * t) * 0.5) * 0.4 * exp(-1.8 * t)),
+		"bisik": buat_suara(2.0, func(t): return randf_range(-0.35, 0.35) * absf(sin(TAU * 2.3 * t)) * sin(PI * t / 2)),
+		"dengung": dengung}
+	for nama in daftar_bunyi:
+		var p = AudioStreamPlayer.new()
+		p.stream = daftar_bunyi[nama]
+		add_child(p)
+		bunyi[nama] = p
+	bunyi["dengung"].play()
+	langkah = AudioStreamPlayer3D.new()
+	langkah.stream = buat_suara(0.5, func(t): return randf_range(-0.8, 0.8) * exp(-16 * t) + sin(TAU * 65 * t) * exp(-10 * t))
+	langkah.unit_size = 6.0
+	penjaga.add_child(langkah)
+
+func buat_menu(ui):
+	menu = ColorRect.new()
+	menu.color = Color(0.03, 0.015, 0.01, 0.94)
+	menu.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ui.add_child(menu)
+	isi_menu()
+
+func isi_menu():
+	for c in menu.get_children():
+		c.queue_free()
+	var kolom = VBoxContainer.new()
+	kolom.set_anchors_preset(Control.PRESET_CENTER)
+	kolom.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	kolom.grow_vertical = Control.GROW_DIRECTION_BOTH
+	kolom.add_theme_constant_override("separation", 18)
+	menu.add_child(kolom)
+	var judul = Label.new()
+	judul.text = "RUMAH WARISAN"
+	judul.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	judul.add_theme_font_size_override("font_size", 64)
+	kolom.add_child(judul)
+	var pilihan = [["Game Baru - Mudah", 0], ["Game Baru - Normal", 1], ["Game Baru - Sulit", 2]]
+	if FileAccess.file_exists(SAVE):
+		pilihan.push_front(["Lanjutkan", -1])
+	for p in pilihan:
+		var b = Button.new()
+		b.text = p[0]
+		b.custom_minimum_size = Vector2(520, 90)
+		b.add_theme_font_size_override("font_size", 34)
+		b.pressed.connect(mulai_main.bind(p[1]))
+		kolom.add_child(b)
+
+func mulai_main(pilih):
+	if pilih < 0:
+		var f = ConfigFile.new()
+		f.load(SAVE)
+		misi = clampi(f.get_value("s", "misi", 0), 0, daftar.size() - 1)
+		tingkat = f.get_value("s", "tingkat", 1)
+	else:
+		misi = 0
+		tingkat = pilih
+		simpan()
+	penjaga.laju = [0.8, 1.0, 1.25][tingkat]
+	penjaga.indra = [0.75, 1.0, 1.3][tingkat]
+	menu.visible = false
+	di_menu = false
+	ulang()
+
+func simpan():
+	var f = ConfigFile.new()
+	f.set_value("s", "misi", misi)
+	f.set_value("s", "tingkat", tingkat)
+	f.save(SAVE)
+
+func maju():
+	tampil(daftar[misi][3])
+	misi += 1
+	hitung = 0.0
+	simpan()
+	penanda.position = daftar[misi][0]
+	bunyi["lonceng"].play()
+	# Kejadian ganjil bergiliran
+	match misi % 3:
+		0:
+			gelap = 3.0
+			bunyi["bisik"].play()
+		1:
+			bunyi["ketuk"].play()
+		2:
+			var arah_pandang = -pemain.basis.z
+			var p = pemain.position + arah_pandang * 6.0
+			bayang.position = Vector3(clampf(p.x, -9, 9), 0, clampf(p.z, -11, 11))
+			waktu_bayang = 1.3
+			bunyi["bisik"].play()
+	if misi == 7:
+		penjaga.dengar(DEPAN, 6.0)
+
+func tampil(teks):
+	cerita = teks
+	waktu_cerita = 6.0
 
 func buat_tombol(induk, teks, ukuran):
 	var b = Button.new()
@@ -267,7 +486,9 @@ func ulang():
 	jari_lari = -1
 	arah = Vector2.ZERO
 	senter.visible = false
-	kunci.visible = true
+	hitung = 0.0
+	gelap = 0.0
+	penanda.position = daftar[misi][0]
 	pemain.position = AWAL
 	penjaga.mulai()
 
@@ -276,21 +497,21 @@ func dekat(t, jarak):
 
 func aksi_tersedia():
 	if akhir != "":
-		return "Ulangi"
+		return "Menu" if akhir == "SELAMAT" else "Ulangi"
 	if sembunyi:
 		return "Keluar"
+	if dekat(daftar[misi][0], 1.9) and daftar[misi][1] != "":
+		return daftar[misi][1]
 	if dekat(DEPAN, 1.5):
 		return "Sembunyi"
-	if not punya_kunci and dekat(kunci.position, 1.6):
-		return "Ambil kunci"
-	if punya_kunci and dekat(AWAL, 1.5):
-		return "Buka pintu"
 	return ""
 
 func lakukan(aksi):
 	match aksi:
 		"Ulangi":
 			ulang()
+		"Menu":
+			buka_menu()
 		"Keluar":
 			sembunyi = false
 			pemain.position = DEPAN
@@ -300,19 +521,31 @@ func lakukan(aksi):
 			pemain.position = DALAM
 			yaw = -PI / 2
 			pitch = 0.0
-		"Ambil kunci":
-			punya_kunci = true
-			kunci.visible = false
 		"Buka pintu":
 			akhir = "SELAMAT"
 			penjaga.aktif = false
+			DirAccess.remove_absolute(SAVE)
+		_:
+			maju()
+
+func buka_menu():
+	di_menu = true
+	jari_gerak = -1
+	jari_lari = -1
+	arah = Vector2.ZERO
+	menu.visible = true
+	isi_menu()
 
 # Sentuh (multi-jari) dan gamepad
 func _input(e):
+	if di_menu:
+		return
 	var layar = get_viewport().get_visible_rect().size
 	if e is InputEventScreenTouch:
 		if e.pressed:
-			if tombol.visible and tombol.get_global_rect().has_point(e.position):
+			if tombol_menu.get_global_rect().has_point(e.position):
+				buka_menu()
+			elif tombol.visible and tombol.get_global_rect().has_point(e.position):
 				lakukan(tombol.text)
 			elif tombol_senter.get_global_rect().has_point(e.position):
 				senter.visible = not senter.visible
@@ -339,6 +572,8 @@ func _input(e):
 			senter.visible = not senter.visible
 
 func _physics_process(delta):
+	if di_menu:
+		return
 	waktu += delta
 	api.light_energy = 1.8 + sin(waktu * 11.0) * 0.12 + sin(waktu * 27.0) * 0.08
 	var layar = get_viewport().get_visible_rect().size
@@ -369,8 +604,39 @@ func _physics_process(delta):
 				akhir = "RUMAH TERBANGUN"
 				penjaga.aktif = false
 
-	var tugas = "Kembali ke titik awal." if punya_kunci else "Cari kunci di dapur."
-	label.text = "%s\n%s Jangan berlari di dekat lilin.\nAlert: %d" % [akhir, tugas, alert]
+	# Misi sembunyi
+	if misi == 7 and sembunyi and akhir == "":
+		hitung += delta
+		if hitung >= 20.0:
+			maju()
+	# Suasana
+	waktu_cerita -= delta
+	gelap -= delta
+	waktu_bayang -= delta
+	api.visible = gelap <= 0
+	bayang.visible = waktu_bayang > 0
+	var jarak = pemain.position.distance_to(penjaga.position)
+	var dikejar = penjaga.state == penjaga.CHASE and akhir == ""
+	jeda_detak -= delta
+	if (jarak < 9 or dikejar) and jeda_detak <= 0 and akhir == "":
+		bunyi["detak"].play()
+		jeda_detak = 0.45 if dikejar else clampf(jarak / 7.0, 0.55, 1.3)
+	jeda_kaki -= delta
+	if not penjaga.jalur.is_empty() and jeda_kaki <= 0 and penjaga.aktif:
+		langkah.play()
+		jeda_kaki = 0.4 if dikejar else 0.85
+	tubuh.position.y = absf(sin(waktu * (8.0 if dikejar else 3.5))) * 0.05
+	tubuh.rotation.z = sin(waktu * 1.7) * 0.05
+	merah.color.a = 0.12 + sin(waktu * 9.0) * 0.06 if dikejar else 0.0
+	var teks = "Misi %d/%d: %s\nAlert: %d" % [misi + 1, daftar.size(), daftar[misi][2], alert]
+	if misi == 7 and sembunyi:
+		teks += "   Tahan napas... %d" % ceili(20.0 - hitung)
+	if waktu_cerita > 0:
+		teks += "\n\n" + cerita
+	if akhir != "":
+		teks = akhir
+	label.text = teks
+	tombol_menu.position = Vector2(layar.x - 210, 30)
 	var aksi = aksi_tersedia()
 	tombol.visible = aksi != ""
 	tombol.text = aksi
