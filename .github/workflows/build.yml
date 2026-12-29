@@ -1,0 +1,45 @@
+name: Build APK
+on: [push, workflow_dispatch]
+env:
+  VER: 4.5.1
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Unduh Godot dan export template
+        run: |
+          BASE=https://github.com/godotengine/godot/releases/download/$VER-stable
+          wget -q $BASE/Godot_v$VER-stable_linux.x86_64.zip
+          wget -q $BASE/Godot_v$VER-stable_export_templates.tpz
+          unzip -q Godot_v$VER-stable_linux.x86_64.zip
+          mv Godot_v$VER-stable_linux.x86_64 $RUNNER_TEMP/godot
+          mkdir -p ~/.local/share/godot/export_templates
+          unzip -q Godot_v$VER-stable_export_templates.tpz -d $RUNNER_TEMP/tpl
+          mv $RUNNER_TEMP/tpl/templates ~/.local/share/godot/export_templates/$VER.stable
+          rm *.zip *.tpz
+      - name: Siapkan Android
+        run: |
+          keytool -genkeypair -keyalg RSA -keysize 2048 -validity 9999 -alias androiddebugkey \
+            -keystore $RUNNER_TEMP/debug.keystore -storepass android -keypass android \
+            -dname "CN=Android Debug,O=Android,C=US"
+          mkdir -p ~/.config/godot
+          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\n' "$JAVA_HOME" "$ANDROID_HOME" > ~/.config/godot/editor_settings-4.5.tres
+      - name: Export APK
+        env:
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ runner.temp }}/debug.keystore
+          GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
+          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
+        run: |
+          mkdir -p build
+          $RUNNER_TEMP/godot --headless --import
+          $RUNNER_TEMP/godot --headless --export-debug Android build/RumahWarisan.apk
+          test -f build/RumahWarisan.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RumahWarisan-APK
+          path: build/RumahWarisan.apk
